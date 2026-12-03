@@ -1,48 +1,454 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MyApp</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>رادار البحر والرياح</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
-    body {
+    * {
+      box-sizing: border-box;
       margin: 0;
-      font-family: sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: #07111e;
+      color: #f1f5f9;
+      min-height: 100vh;
+      padding: 14px;
+    }
+
+    .topbar {
       display: flex;
-      flex-direction: column;
+      justify-content: space-between;
       align-items: center;
-      justify-content: center;
-      height: 100vh;
-      text-align: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      background: #0d1d33;
+      border: 1px solid #1e3a5f;
+      border-radius: 14px;
+      padding: 12px 14px;
     }
-    .card {
-      background: #1e293b;
-      padding: 24px;
-      border-radius: 16px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-      max-width: 90%;
+
+    .title-group h1 {
+      font-size: 1.15rem;
+      color: #38bdf8;
+      margin-bottom: 2px;
     }
-    button {
-      margin-top: 16px;
-      padding: 12px 20px;
+
+    .status-text {
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    .btn {
       border: none;
       border-radius: 10px;
-      background: #22c55e;
-      color: #052e16;
-      font-weight: bold;
-      font-size: 16px;
+      padding: 9px 13px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s ease;
+    }
+
+    .btn-primary {
+      background: #0284c7;
+      color: #ffffff;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .controls-card {
+      background: #0d1d33;
+      border: 1px solid #1e3a5f;
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .coords-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .input-box {
+      background: #07111e;
+      border: 1px solid #284b78;
+      border-radius: 10px;
+      padding: 8px 10px;
+      color: #f8fafc;
+      font-size: 0.85rem;
+      width: 100%;
+    }
+
+    .presets-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      background: #132947;
+      color: #bae6fd;
+      border: 1px solid #254b7a;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .auto-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .metric-card {
+      background: #0d1d33;
+      border: 1px solid #1e3a5f;
+      border-radius: 14px;
+      padding: 13px;
+    }
+
+    .metric-label {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+
+    .metric-value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .metric-sub {
+      font-size: 0.78rem;
+      color: #38bdf8;
+      margin-top: 4px;
+    }
+
+    .wind-arrow {
+      display: inline-block;
+      font-size: 1.3rem;
+      color: #22c55e;
+      transition: transform 0.3s ease;
+    }
+
+    .map-card {
+      background: #0d1d33;
+      border: 1px solid #1e3a5f;
+      border-radius: 14px;
+      padding: 10px;
+    }
+
+    .map-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+
+    #map {
+      width: 100%;
+      height: 310px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #081526;
+    }
+
+    .error-banner {
+      display: none;
+      background: #450a0a;
+      border: 1px solid #dc2626;
+      color: #fecaca;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      margin-bottom: 12px;
     }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>مرحباً يا يوسف</h1>
-    <p>التطبيق يعمل الآن بنجاح على الهاتف.</p>
-    <button onclick="document.getElementById('msg').innerText = 'تم التفاعل بنجاح!'">اختبار الزر</button>
-    <p id="msg"></p>
+  <div class="topbar">
+    <div class="title-group">
+      <h1>رادار البحر والرياح</h1>
+      <div class="status-text" id="statusText">جاري التهيئة...</div>
+    </div>
+    <button class="btn btn-primary" id="refreshBtn" type="button">تحديث الآن</button>
   </div>
+
+  <div class="error-banner" id="errorBanner"></div>
+
+  <div class="controls-card">
+    <div class="coords-row">
+      <input class="input-box" id="latInput" type="number" step="0.01" value="35.75" placeholder="خط العرض" />
+      <input class="input-box" id="lonInput" type="number" step="0.01" value="-0.68" placeholder="خط الطول" />
+      <button class="btn btn-primary" id="applyCoordsBtn" type="button">تطبيق</button>
+    </div>
+
+    <div class="presets-row">
+      <div class="preset-chips">
+        <button class="chip" type="button" data-lat="35.75" data-lon="-0.68">ساحل وهران</button>
+        <button class="chip" type="button" data-lat="35.79" data-lon="-0.85">عين الترك / المرسى</button>
+        <button class="chip" type="button" data-lat="36.84" data-lon="5.76">جيجل / الطاهير</button>
+      </div>
+      <label class="auto-toggle">
+        <input type="checkbox" id="autoRefreshCheckbox" checked />
+        تلقائي (10 د)
+      </label>
+    </div>
+  </div>
+
+  <div class="metrics-grid">
+    <div class="metric-card">
+      <div class="metric-label">سرعة الرياح</div>
+      <div class="metric-value" id="windSpeed">--</div>
+      <div class="metric-sub" id="windKnots">-- عقدة</div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-label">اتجاه الرياح</div>
+      <div class="metric-value">
+        <span id="windDirDeg">--°</span>
+        <span class="wind-arrow" id="windArrow">↑</span>
+      </div>
+      <div class="metric-sub" id="windDirText">الاتجاه: --</div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-label">ارتفاع الموج</div>
+      <div class="metric-value" id="waveHeight">--</div>
+      <div class="metric-sub" id="swellHeight">الموج الطويل: --</div>
+    </div>
+
+    <div class="metric-card">
+      <div class="metric-label">فترة الموج</div>
+      <div class="metric-value" id="wavePeriod">--</div>
+      <div class="metric-sub" id="waveDir">اتجاه الموج: --</div>
+    </div>
+  </div>
+
+  <div class="map-card">
+    <div class="map-header">
+      <span>خريطة الموقع (اضغط على أي نقطة في البحر)</span>
+      <span id="coordsDisplay">35.75, -0.68</span>
+    </div>
+    <div id="map"></div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const AUTO_REFRESH_MS = 10 * 60 * 1000;
+    let currentLat = 35.75;
+    let currentLon = -0.68;
+    let timerId = null;
+    let map = null;
+    let marker = null;
+
+    const statusText = document.getElementById("statusText");
+    const errorBanner = document.getElementById("errorBanner");
+    const latInput = document.getElementById("latInput");
+    const lonInput = document.getElementById("lonInput");
+    const coordsDisplay = document.getElementById("coordsDisplay");
+    const autoRefreshCheckbox = document.getElementById("autoRefreshCheckbox");
+
+    function degToCompass(deg) {
+      if (deg === null || deg === undefined || isNaN(deg)) return "--";
+      const dirs = [
+        "شمال", "شمال شرق", "شرق", "جنوب شرق",
+        "جنوب", "جنوب غرب", "غرب", "شمال غرب"
+      ];
+      const idx = Math.round(((deg % 360) / 45)) % 8;
+      return dirs[idx];
+    }
+
+    function showError(msg) {
+      errorBanner.style.display = "block";
+      errorBanner.textContent = msg;
+    }
+
+    function clearError() {
+      errorBanner.style.display = "none";
+      errorBanner.textContent = "";
+    }
+
+    function initMap() {
+      map = L.map("map").setView([currentLat, currentLon], 9);
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        attribution: "&copy; OpenStreetMap"
+      }).addTo(map);
+
+      marker = L.circleMarker([currentLat, currentLon], {
+        radius: 9,
+        color: "#ffffff",
+        weight: 2,
+        fillColor: "#0ea5e9",
+        fillOpacity: 0.95
+      }).addTo(map);
+
+      map.on("click", function (e) {
+        currentLat = Number(e.latlng.lat.toFixed(2));
+        currentLon = Number(e.latlng.lng.toFixed(2));
+        latInput.value = currentLat;
+        lonInput.value = currentLon;
+        updateMarker();
+        fetchMarineAndWind();
+      });
+    }
+
+    function updateMarker() {
+      coordsDisplay.textContent = `${currentLat}, ${currentLon}`;
+      if (marker && map) {
+        marker.setLatLng([currentLat, currentLon]);
+        map.panTo([currentLat, currentLon]);
+      }
+    }
+
+    async function fetchMarineAndWind() {
+      clearError();
+      statusText.textContent = "جاري جلب بيانات البحر والرياح...";
+
+      const weatherUrl =
+        `https://api.open-meteo.com/v1/forecast?latitude=${currentLat}&longitude=${currentLon}` +
+        `&current=wind_speed_10m,wind_direction_10m`;
+
+      const marineUrl =
+        `https://marine-api.open-meteo.com/v1/marine?latitude=${currentLat}&longitude=${currentLon}` +
+        `&current=wave_height,wave_direction,wave_period,swell_wave_height`;
+
+      try {
+        const [weatherRes, marineRes] = await Promise.all([
+          fetch(weatherUrl),
+          fetch(marineUrl)
+        ]);
+
+        if (!weatherRes.ok || !marineRes.ok) {
+          throw new Error("تعذر الوصول إلى خادم بيانات الطقس أو البحر.");
+        }
+
+        const weatherData = await weatherRes.json();
+        const marineData = await marineRes.json();
+
+        const wCurrent = weatherData.current || {};
+        const mCurrent = marineData.current || {};
+
+        const speedKmh = wCurrent.wind_speed_10m;
+        const windDir = wCurrent.wind_direction_10m;
+        const waveHeight = mCurrent.wave_height;
+        const wavePeriod = mCurrent.wave_period;
+        const waveDir = mCurrent.wave_direction;
+        const swellHeight = mCurrent.swell_wave_height;
+
+        if (speedKmh !== undefined && speedKmh !== null) {
+          const knots = (speedKmh * 0.539957).toFixed(1);
+          document.getElementById("windSpeed").textContent = `${speedKmh} كم/س`;
+          document.getElementById("windKnots").textContent = `${knots} عقدة`;
+        } else {
+          document.getElementById("windSpeed").textContent = "--";
+          document.getElementById("windKnots").textContent = "-- عقدة";
+        }
+
+        if (windDir !== undefined && windDir !== null) {
+          document.getElementById("windDirDeg").textContent = `${Math.round(windDir)}°`;
+          document.getElementById("windDirText").textContent = `الاتجاه: ${degToCompass(windDir)}`;
+          document.getElementById("windArrow").style.transform = `rotate(${windDir}deg)`;
+        } else {
+          document.getElementById("windDirDeg").textContent = "--°";
+          document.getElementById("windDirText").textContent = "الاتجاه: --";
+        }
+
+        document.getElementById("waveHeight").textContent =
+          (waveHeight !== undefined && waveHeight !== null) ? `${waveHeight} م` : "غير متاح";
+
+        document.getElementById("swellHeight").textContent =
+          (swellHeight !== undefined && swellHeight !== null) ? `الموج الطويل: ${swellHeight} م` : "الموج الطويل: --";
+
+        document.getElementById("wavePeriod").textContent =
+          (wavePeriod !== undefined && wavePeriod !== null) ? `${wavePeriod} ث` : "غير متاح";
+
+        document.getElementById("waveDir").textContent =
+          (waveDir !== undefined && waveDir !== null) ? `اتجاه الموج: ${degToCompass(waveDir)}` : "اتجاه الموج: --";
+
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        statusText.textContent = `آخر تحديث: ${timeStr}`;
+      } catch (err) {
+        statusText.textContent = "فشل التحديث";
+        showError("تحقق من اتصال الإنترنت ثم أعد المحاولة. (" + err.message + ")");
+      }
+    }
+
+    function setupAutoRefresh() {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+      if (autoRefreshCheckbox.checked) {
+        timerId = setInterval(fetchMarineAndWind, AUTO_REFRESH_MS);
+      }
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", fetchMarineAndWind);
+
+    document.getElementById("applyCoordsBtn").addEventListener("click", () => {
+      const lat = parseFloat(latInput.value);
+      const lon = parseFloat(lonInput.value);
+      if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+        showError("يرجى إدخال إحداثيات صحيحة لخط العرض وخط الطول.");
+        return;
+      }
+      currentLat = Number(lat.toFixed(2));
+      currentLon = Number(lon.toFixed(2));
+      updateMarker();
+      fetchMarineAndWind();
+    });
+
+    document.querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentLat = parseFloat(btn.dataset.lat);
+        currentLon = parseFloat(btn.dataset.lon);
+        latInput.value = currentLat;
+        lonInput.value = currentLon;
+        updateMarker();
+        fetchMarineAndWind();
+      });
+    });
+
+    autoRefreshCheckbox.addEventListener("change", setupAutoRefresh);
+
+    initMap();
+    fetchMarineAndWind();
+    setupAutoRefresh();
+  </script>
 </body>
 </html>
+
