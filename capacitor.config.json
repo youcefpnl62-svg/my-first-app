@@ -1,0 +1,8 @@
+{
+  "appId": "com.youcef.myapp",
+  "appName": "MyApp",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
